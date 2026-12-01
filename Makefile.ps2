@@ -1,0 +1,32 @@
+BUILD := build/ps2
+EE_BIN := $(BUILD)/PIZZATOWER.ELF
+
+CORE_SRC := $(wildcard runtime/core/*.c)
+BI_SRC   := $(wildcard runtime/builtins/*.c)
+PS2_SRC  := runtime/platform/ps2/main_ps2.c \
+            runtime/platform/ps2/gfx_ps2.c \
+            runtime/platform/ps2/audio_ps2.c \
+            runtime/audio/aengine.c \
+            runtime/audio/stb_vorbis_impl.c
+
+SRC := $(CORE_SRC) $(BI_SRC) $(PS2_SRC)
+EE_OBJS := $(patsubst %.c,$(BUILD)/obj/%.o,$(SRC))
+
+EE_CFLAGS += -O2 -std=gnu99 -ffunction-sections -fdata-sections -fno-strict-aliasing \
+             -Wall -Wno-unused-function -Wno-unused-but-set-variable -DPT_PS2=1
+EE_INCS   += -I$(PS2SDK)/ports/include
+EE_LDFLAGS += -Wl,--gc-sections -L$(PS2SDK)/ports/lib
+EE_LIBS   += -lgskit -ldmakit -lpad -laudsrv -lm -lpthread
+
+.PHONY: all clean
+all: $(EE_BIN)
+
+$(BUILD)/obj/%.o: %.c
+	@mkdir -p $(dir $@)
+	$(EE_CC) $(EE_CFLAGS) $(EE_INCS) -c $< -o $@
+
+clean:
+	rm -rf $(BUILD)
+
+include $(PS2SDK)/samples/Makefile.pref
+include $(PS2SDK)/samples/Makefile.eeglobal
