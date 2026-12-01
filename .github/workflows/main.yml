@@ -1,0 +1,26 @@
+name: Build Pizza Tower PS2
+
+on:
+  push:
+    branches: [ "main", "master" ]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    container:
+      image: ps2dev/ps2dev:latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Compile PS2 ELF
+        run: make -f Makefile.ps2 -j2
+
+      - name: Upload PIZZATOWER.ELF
+        uses: actions/upload-artifact@v4
+        with:
+          name: PizzaTower-PS2-ELF
+          path: build/ps2/PIZZATOWER.ELF
+          
