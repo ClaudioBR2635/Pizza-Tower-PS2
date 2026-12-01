@@ -1,0 +1,22 @@
+# ---- Dados do jogo: NUNCA versionar (modelo "traga sua cópia") ----
+*.win
+*.bank
+*.fsb
+*.ogg
+*.qoi
+out/
+extracted/
+pkg/
+
+# ---- Ferramentas/SDKs baixados localmente (ficam dentro do projeto) ----
+_deps/
+
+# ---- Build / caches ----
+build/
+__pycache__/
+*.pyc
+*.o
+*.elf
+*.self
+*.pkg
+.venv/

@@ -1,0 +1,112 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Build do runtime para PS3 (PSL1GHT), feito no WSL:
+#   make -f Makefile.ps3 -j2   (na pasta do projeto; "make ... publico" gera um pkg sem arte do XMB)
+# Gera build/ps3/ptrun.elf, .self, .fake.self e o pacote build/ps3/ptrun.pkg (HEN/CFW).
+# O pacote NÃO leva nada do jogo: os dados vão à parte (tools/make_zip.py gera um .zip que o
+#   jogo deixa escolher ao abrir, no HD ou num pendrive; veja docs/ps3.md)
+
+PS3DEV ?= /usr/local/ps3dev
+PSL1GHT ?= $(PS3DEV)
+export PS3DEV PSL1GHT
+export PATH := $(PS3DEV)/bin:$(PS3DEV)/ppu/bin:$(PATH)
+
+TITLE ?= Pizza Tower
+APPID ?= PZTW00001
+CONTENTID ?= UP0001-$(APPID)_00-0000000000000000
+# Artes do XMB: ICON0.PNG (320x176) e PIC1.PNG (1920x1080, fundo) em out/xmb/, fornecidas pelo
+# usuário (arte oficial do jogo: fora do git). Sem elas, usa o ícone padrão do PSL1GHT.
+XMB ?= out/xmb
+ICON0 ?= $(firstword $(wildcard $(XMB)/ICON0.PNG) $(PS3DEV)/bin/ICON0.PNG)
+PIC1 ?= $(wildcard $(XMB)/PIC1.PNG)
+
+BUILD := build/ps3
+CC := ppu-gcc
+STRIP := ppu-strip
+
+CORE_SRC := $(wildcard runtime/core/*.c)
+BI_SRC := $(wildcard runtime/builtins/*.c)
+PS3_SRC := runtime/platform/ps3/main_ps3.c runtime/platform/ps3/gfx_rsx.c runtime/platform/ps3/audio_ps3.c runtime/platform/ps3/savedata_ps3.c runtime/audio/aengine.c runtime/audio/stb_vorbis_impl.c
+SRC := $(CORE_SRC) $(BI_SRC) $(PS3_SRC)
+OBJ := $(patsubst %.c,$(BUILD)/obj/%.o,$(SRC)) $(BUILD)/obj/shaders.o
+
+CFLAGS := -O2 -std=gnu99 -mcpu=cell -mhard-float -fmodulo-sched -ffunction-sections -fdata-sections \
+	-Wall -Wno-unused-function -Wno-unused-but-set-variable -Wno-format-truncation -fno-strict-aliasing \
+	-Werror=implicit-function-declaration -Werror=incompatible-pointer-types -Werror=int-conversion \
+	-DPT_PS3=1 -DPT_TITLE_ID=\"$(APPID)\" \
+	-I$(PSL1GHT)/ppu/include -I$(PSL1GHT)/ppu/include/simdmath -I$(PS3DEV)/portlibs/ppu/include
+ifeq ($(PROFILE),1)
+CFLAGS += -DPT_PROFILE
+endif
+LDFLAGS := -mcpu=cell -mhard-float -Wl,--gc-sections -L$(PSL1GHT)/ppu/lib -L$(PS3DEV)/portlibs/ppu/lib
+LIBS := -lrsx -lgcm_sys -laudio -lio -lsysutil -lsysmodule -lsysfs -lrt -llv2 -lm
+
+ELF := $(BUILD)/ptrun.elf
+SELF := $(BUILD)/ptrun.self
+PKG := $(BUILD)/ptrun.pkg
+
+.PHONY: all clean check publico
+all: $(PKG)
+check: $(OBJ)
+	@echo "PS3: tudo compilou"
+
+$(BUILD)/obj/%.o: %.c
+	@mkdir -p $(dir $@)
+	@echo "CC $<"
+	@$(CC) -MMD -MP -c $(CFLAGS) -o $@ $<
+
+# Shaders em assembly NV40 (cgcomp -a). O cgcomp exige uma libCg.so: usamos uma vazia.
+CGSTUB := $(BUILD)/tools/libCg.so
+$(CGSTUB): tools/ps3/cgstub.c
+	@mkdir -p $(dir $@)
+	cc -shared -fPIC -o $@ $<
+$(BUILD)/shaders/rsx_vp.vpo: runtime/platform/ps3/shaders/rsx_vp.vasm $(CGSTUB)
+	@mkdir -p $(dir $@)
+	LD_LIBRARY_PATH=$(dir $(CGSTUB)) $(PS3DEV)/bin/cgcomp -v -a $< $@
+$(BUILD)/shaders/rsx_fp.fpo: runtime/platform/ps3/shaders/rsx_fp.fasm $(CGSTUB)
+	@mkdir -p $(dir $@)
+	LD_LIBRARY_PATH=$(dir $(CGSTUB)) $(PS3DEV)/bin/cgcomp -f -a $< $@
+$(BUILD)/shaders/rsx_fp_pal.fpo: runtime/platform/ps3/shaders/rsx_fp_pal.fasm $(CGSTUB)
+	@mkdir -p $(dir $@)
+	LD_LIBRARY_PATH=$(dir $(CGSTUB)) $(PS3DEV)/bin/cgcomp -f -a $< $@
+$(BUILD)/shaders/rsx_fp_fx.fpo: runtime/platform/ps3/shaders/rsx_fp_fx.fasm $(CGSTUB)
+	@mkdir -p $(dir $@)
+	LD_LIBRARY_PATH=$(dir $(CGSTUB)) $(PS3DEV)/bin/cgcomp -f -a $< $@
+$(BUILD)/obj/shaders.o: $(BUILD)/shaders/rsx_vp.vpo $(BUILD)/shaders/rsx_fp.fpo $(BUILD)/shaders/rsx_fp_pal.fpo $(BUILD)/shaders/rsx_fp_fx.fpo
+	@mkdir -p $(dir $@)
+	@printf '\t.section .rodata\n\t.balign 64\n\t.global g_ps3_vpo\ng_ps3_vpo:\n\t.incbin "%s"\n\t.balign 64\n\t.global g_ps3_fpo\ng_ps3_fpo:\n\t.incbin "%s"\n\t.balign 64\n\t.global g_ps3_fpo_pal\ng_ps3_fpo_pal:\n\t.incbin "%s"\n\t.balign 64\n\t.global g_ps3_fpo_fx\ng_ps3_fpo_fx:\n\t.incbin "%s"\n' \
+		$(BUILD)/shaders/rsx_vp.vpo $(BUILD)/shaders/rsx_fp.fpo $(BUILD)/shaders/rsx_fp_pal.fpo $(BUILD)/shaders/rsx_fp_fx.fpo > $(BUILD)/shaders/shaders.S
+	$(CC) -c -x assembler-with-cpp -o $@ $(BUILD)/shaders/shaders.S
+
+$(ELF): $(OBJ)
+	$(CC) -o $@ $(OBJ) $(LDFLAGS) $(LIBS)
+
+$(SELF): $(ELF)
+	$(STRIP) $< -o $(BUILD)/ptrun.stripped.elf
+	sprxlinker $(BUILD)/ptrun.stripped.elf
+	make_self $(BUILD)/ptrun.stripped.elf $@
+	fself $(BUILD)/ptrun.stripped.elf $(BUILD)/ptrun.fake.self
+
+$(PKG): $(SELF) $(ICON0) $(PIC1)
+	@rm -rf $(BUILD)/pkg && mkdir -p $(BUILD)/pkg/USRDIR
+	cp $(ICON0) $(BUILD)/pkg/ICON0.PNG
+	$(if $(PIC1),cp $(PIC1) $(BUILD)/pkg/PIC1.PNG)
+	make_self_npdrm $(BUILD)/ptrun.stripped.elf $(BUILD)/pkg/USRDIR/EBOOT.BIN $(CONTENTID) >/dev/null
+	sfo --title "$(TITLE)" --appid "$(APPID)" -f $(PS3DEV)/bin/sfo.xml $(BUILD)/pkg/PARAM.SFO
+	pkg --contentid $(CONTENTID) $(BUILD)/pkg/ $@ >/dev/null
+	cp $@ $(basename $@).gnpdrm.pkg
+	package_finalize $(basename $@).gnpdrm.pkg
+	@echo "PKG pronto: $@  (instale; dados: python tools/make_zip.py e escolha o zip ao abrir o jogo)"
+
+# Pacote para publicar: sem a arte oficial do XMB (ícone padrão do PSL1GHT, sem fundo).
+publico: $(SELF)
+	@rm -rf $(BUILD)/publico && mkdir -p $(BUILD)/publico/pkg/USRDIR
+	cp $(PS3DEV)/bin/ICON0.PNG $(BUILD)/publico/pkg/ICON0.PNG
+	make_self_npdrm $(BUILD)/ptrun.stripped.elf $(BUILD)/publico/pkg/USRDIR/EBOOT.BIN $(CONTENTID) >/dev/null
+	sfo --title "$(TITLE)" --appid "$(APPID)" -f $(PS3DEV)/bin/sfo.xml $(BUILD)/publico/pkg/PARAM.SFO
+	pkg --contentid $(CONTENTID) $(BUILD)/publico/pkg/ $(BUILD)/publico/ptrun.pkg >/dev/null
+	@echo "PKG público (sem arte do XMB): $(BUILD)/publico/ptrun.pkg"
+
+clean:
+	rm -rf $(BUILD)
+
+-include $(OBJ:.o=.d)

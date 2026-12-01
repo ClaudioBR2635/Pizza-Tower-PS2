@@ -1,0 +1,9 @@
+!!VP2.0
+# Vertex program do backend RSX (gfx_rsx.c): a posição já chega em clip space
+# (a CPU aplica a matriz da view); só repassa cor e coordenadas de textura (TEX1: paleta, ver rsx_fp_pal).
+MOV result.position, vertex.position;
+MOV result.color, vertex.color;
+MOV result.texcoord[0], vertex.texcoord[0];
+MOV result.texcoord[1], vertex.texcoord[1];
+MOV result.texcoord[2], vertex.texcoord[2];
+END

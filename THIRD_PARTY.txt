@@ -1,0 +1,24 @@
+Third-party components included in the distributed files (the project itself: GPL-3.0-or-later)
+
+ptrun.pkg (PS3)
+- PSL1GHT and ps3toolchain (PS3 libraries, newlib): MIT license and the BSD/compatible licenses
+  of their respective parts. https://github.com/ps3dev
+- stb_vorbis (Sean Barrett): public domain / MIT. https://github.com/nothings/stb
+
+ConversorPizzaTowerPS3
+- libogg and libvorbis (Xiph.Org Foundation): 3-clause BSD license.
+  Copyright (c) 2002-2020 Xiph.org Foundation. https://xiph.org
+  Redistributions in binary form must reproduce this copyright notice, this list of conditions
+  and the disclaimer below. Neither the name of the Xiph.org Foundation nor the names of its
+  contributors may be used to endorse or promote products derived from this software without
+  specific prior written permission.
+  THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS" AND ANY EXPRESS OR
+  IMPLIED WARRANTIES ARE DISCLAIMED.
+- Python and its standard library (includes Tcl/Tk and bzip2): Python Software Foundation
+  License and the BSD-like licenses of their parts. https://www.python.org
+- PyInstaller (executable bootloader): GPL with a distribution exception that allows packaged
+  programs to be distributed under any license. https://pyinstaller.org
+
+Not distributed
+- FMOD Studio: the converter uses the FMOD DLL that comes with the user's own installation of
+  the game to render the audio events; no FMOD files are included.

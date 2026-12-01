@@ -1,0 +1,5 @@
+# Arquivos usados no WSL/PSL1GHT precisam de LF
+*.sh text eol=lf
+Makefile.ps3 text eol=lf
+*.vasm text eol=lf
+*.fasm text eol=lf

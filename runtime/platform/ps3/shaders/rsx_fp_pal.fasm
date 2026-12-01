@@ -1,0 +1,43 @@
+!!ARBfp1.0
+OPTION NV_fragment_program2;
+# shd_pal_swapper do jogo na RSX (gfx_rsx.c, gfx_palswap): cada pixel cuja cor está na coluna de
+# chaves da paleta vira a cor da mesma linha na coluna escolhida. Mesmo critério do GLSL original
+# (distância RGBA <= 0.004). Parâmetros por vértice, para não remendar a ucode entre desenhos:
+#   TEX0 = (u, v, linhas da paleta, -)
+#   TEX1 = (u da coluna de chaves, u da coluna alvo, v do centro da 1a linha, altura de 1 linha)
+# As páginas usadas aqui são RGBA exatas (DXT não preserva as cores que a comparação exige).
+#var float4 tc0 : $vin.TEX0 : TEX0 : 0 : 1
+#var float4 tc1 : $vin.TEX1 : TEX1 : 1 : 1
+#var float4 col : $vin.COLOR0 : COL0 : 2 : 1
+#var sampler2D tex : TEXUNIT0 : texunit 0 : 3 : 1
+#var sampler2D pal : TEXUNIT1 : texunit 1 : 4 : 1
+#const c[0] = 128 0 1 0
+#const c[1] = 0.000016 0 0 0
+TEX R0, f[TEX0], texture[0], 2D;
+MOVR R1, R0;
+MOVR R2, f[TEX1];
+MOVR R3.x, f[TEX0].z;
+MOVR R6, f[TEX1];
+MOVR R6.x, R2.x;
+MOVRC R7.x, R0.w;
+IF GT.x;
+REP c[0];
+SLERC R7.y, R3.x, c[0].y;
+BRK (NE.y);
+MOVR R6.y, R2.z;
+TEX R4, R6, texture[1], 2D;
+ADDR R5, R0, -R4;
+DP4R R5.x, R5, R5;
+SLERC R7.z, R5.x, c[1].x;
+IF NE.z;
+MOVR R8, R6;
+MOVR R8.x, R2.y;
+TEX R1, R8, texture[1], 2D;
+ENDIF;
+BRK (NE.z);
+ADDR R2.z, R2.z, R2.w;
+ADDR R3.x, R3.x, -c[0].z;
+ENDREP;
+ENDIF;
+MULR result.color, R1, f[COL0];
+END

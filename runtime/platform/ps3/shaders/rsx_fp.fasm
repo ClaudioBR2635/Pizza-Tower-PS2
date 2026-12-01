@@ -1,0 +1,10 @@
+!!ARBfp1.0
+OPTION NV_fragment_program2;
+# Fragment program do backend RSX (gfx_rsx.c): textura x cor do vértice (o passthrough do GM).
+#var float4 tc0 : $vin.TEX0 : TEX0 : 0 : 1
+#var float4 col : $vin.COLOR0 : COL0 : 1 : 1
+#var sampler2D tex : TEXUNIT0 : texunit 0 : 2 : 1
+TEX R1, f[TEX0], texture[0], 2D;
+MOVR R2, f[COL0];
+MULR result.color, R1, R2;
+END

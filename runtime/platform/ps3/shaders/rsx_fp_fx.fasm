@@ -1,0 +1,27 @@
+!!ARBfp1.0
+OPTION NV_fragment_program2;
+# Efeitos dos shaders simples do jogo na RSX (gfx_rsx.c, gfx_fx; bi_draw.c escolhe os valores):
+#   cor = lerp(textura x cor do vértice, K, f) + soma; alpha = textura x cor do vértice
+#   u da textura += sin(48 * v + fase) * amplitude   (ondulação do shd_panicbg)
+# Cobre shd_hit, afterimages de cor fixa, shd_rainbow, shd_supernoise, shd_darker, shd_war e
+# shd_panicbg. Parâmetros por vértice (o lote não quebra entre sprites):
+#   TEX0 = (u, v, fase, -)   TEX1 = (K.r, K.g, K.b, f)   TEX2 = (soma.r, soma.g, soma.b, amplitude)
+#var float4 tc0 : $vin.TEX0 : TEX0 : 0 : 1
+#var float4 tc1 : $vin.TEX1 : TEX1 : 1 : 1
+#var float4 tc2 : $vin.TEX2 : TEX2 : 2 : 1
+#var float4 col : $vin.COLOR0 : COL0 : 3 : 1
+#var sampler2D tex : TEXUNIT0 : texunit 0 : 4 : 1
+#const c[0] = 48 0 0 0
+MOVR R1, f[TEX0];
+MOVR R5, f[TEX2];
+MADR R2.x, R1.y, c[0].x, R1.z;
+SINR R2.x, R2.x;
+MADR R1.x, R2.x, R5.w, R1.x;
+TEX R0, R1, texture[0], 2D;
+MULR R0, R0, f[COL0];
+MOVR R4, f[TEX1];
+LRPR R3.xyz, R4.wwww, R4, R0;
+ADDR R3.xyz, R3, R5;
+MOVR R3.w, R0.w;
+MOVR result.color, R3;
+END

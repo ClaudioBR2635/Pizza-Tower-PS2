@@ -1,0 +1,46 @@
+PIZZA TOWER PARA PS3
+====================
+
+Este pacote NÃO contém o jogo. Ele traz:
+  - ptrun.pkg ................. o programa que roda o Pizza Tower no PS3 (HEN ou CFW)
+  - ConversorPizzaTowerPS3\ ... programa para Windows que prepara os dados do jogo a partir
+                                 da SUA cópia do Pizza Tower (Steam)
+
+Você precisa ter o Pizza Tower comprado e instalado na Steam, no PC.
+
+
+COMO INSTALAR (3 passos)
+------------------------
+1. No PC: conecte um pendrive FAT32 com 1 GB livre e abra
+   ConversorPizzaTowerPS3\ConversorPizzaTowerPS3.exe -> clique em "Converter".
+   Leva de 40 a 60 minutos. No fim ele pergunta se quer copiar para o pendrive: diga Sim.
+   (O Windows pode avisar que o programa não é conhecido: "Mais informações" ->
+   "Executar assim mesmo".)
+
+2. No PS3: instale o ptrun.pkg pelo Package Manager do HEN/CFW
+   (copie o ptrun.pkg para o mesmo pendrive, ou use o que você já instalou).
+
+3. Conecte o pendrive no PS3 e abra "Pizza Tower" no XMB. Na primeira vez ele copia os
+   dados para o HD sozinho (alguns minutos, com barra de progresso). Pronto: depois o
+   pendrive pode ser retirado.
+
+Os saves ficam no "Utilitário de dados salvos" do PS3 e não se perdem ao atualizar.
+
+Quando sair uma versão nova dos dados, é só repetir o passo 1 e abrir o jogo com o
+pendrive conectado: ele percebe e atualiza a cópia do HD.
+
+
+SE DER PROBLEMA
+---------------
+  - O conversor não achou o jogo: clique em "Procurar..." e escolha a pasta do Pizza Tower
+    (na Steam: botão direito no jogo -> Gerenciar -> Ver arquivos locais).
+  - O pendrive não aparece para copiar: ele precisa estar em FAT32 (o PS3 só lê FAT32).
+  - No PS3 aparece a tela de escolher os dados: ele não achou o arquivo
+    PizzaTower-PS3.zip na raiz do pendrive nem no HD. Navegue até ele e aperte X.
+    Segurar SELECT ao abrir o jogo também mostra essa tela.
+  - Tela vermelha no PS3 = erro. O motivo fica em
+    /dev_hdd0/game/PZTW00001/USRDIR/runtime.log
+  - No PC, o registro da conversão fica em conversor.log, ao lado do .zip.
+
+O arquivo PizzaTower-PS3.zip tem os dados do SEU jogo: é só para uso próprio.
+Pizza Tower é de seus respectivos donos; este projeto não é afiliado a eles.
